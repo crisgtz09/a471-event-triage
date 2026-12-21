@@ -15,6 +15,12 @@ class Tests(unittest.TestCase):
     def test_not_same_window(self):
         events=[{"event_id":4625,"host":"LAB","user":"demo","timestamp":f"2026-01-01T0{i}:00:00Z"} for i in range(5)]
         self.assertFalse(triage(events)["findings"])
+    def test_window_boundary(self):
+        events = [{"event_id": 4625, "host": "LAB", "user": "demo", "timestamp": stamp}
+                  for stamp in ("2026-01-01T00:00:00Z", "2026-01-01T00:05:00Z")]
+        self.assertEqual(triage(events, threshold=2, window=300)["findings"][0]["count"], 2)
+        self.assertFalse(triage(events, threshold=2, window=299)["findings"])
+
     def test_audit_clear(self):
         self.assertEqual(triage([{"event_id":1102}])["findings"][0]["priority"],"high")
     def test_naive_time(self):
