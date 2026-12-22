@@ -4,6 +4,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from events import normalize
+from logon_rule import RULE, correlate, to_logon
 
 EVENTS = {
     4625: ("authentication_failure", "review"),
@@ -30,12 +31,17 @@ def read_events(path, fmt):
                         raise ValueError(f"Expected JSON object on line {line}")
                     yield line, item
 
-def triage(events, threshold=5, window=300):
+def triage(events, threshold=5, window=300, rule=None):
     """Return review leads, not a determination of malicious behavior."""
     counts, hosts, bursts = Counter(), Counter(), defaultdict(list)
     findings, total, untimed = [], 0, 0
+    logons = [] if rule == RULE else None
     for row in events:
         e = normalize(row)
+        if logons is not None:
+            logon = to_logon(row, e)
+            if logon is not None:
+                logons.append(logon)
         total += 1
         counts[str(e["event_id"] or "unknown")] += 1
         hosts[e["host"]] += 1
@@ -64,6 +70,8 @@ def triage(events, threshold=5, window=300):
                              "host": host, "user": user, "count": best[0],
                              "window_seconds": window, "start": best[1].isoformat(),
                              "end": best[2].isoformat(), "event_id": 4625})
+    if logons is not None:
+        findings.extend(correlate(logons, threshold, window))
     return {"total_events": total, "events_without_valid_timezone": untimed,
             "event_counts": dict(counts.most_common()), "hosts": dict(hosts.most_common()),
             "findings": findings, "note": "Findings are triage leads and require analyst validation."}
@@ -74,6 +82,7 @@ def main():
     p.add_argument("--format", choices=["jsonl", "csv"], default=None)
     p.add_argument("--threshold", type=int, default=5)
     p.add_argument("--window", type=int, default=300, help="Seconds in correlation window")
+    p.add_argument("--rule", choices=[RULE], help="Enable an optional logon correlation")
     p.add_argument("--output", type=Path, help="Write JSON report; defaults to stdout")
     a = p.parse_args()
     if a.threshold < 1 or a.window < 1:
@@ -82,7 +91,7 @@ def main():
     if a.output and a.input.resolve() == a.output.resolve():
         p.error("output must differ from input")
     try:
-        report = triage((row for _, row in read_events(a.input, fmt)), a.threshold, a.window)
+        report = triage((row for _, row in read_events(a.input, fmt)), a.threshold, a.window, rule=a.rule)
         result = json.dumps(report, indent=2, ensure_ascii=False) + "\n"
         if a.output:
             with a.output.open("x", encoding="utf-8") as f:
