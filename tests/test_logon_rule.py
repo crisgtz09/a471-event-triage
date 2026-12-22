@@ -69,6 +69,27 @@ class LogonRuleTests(unittest.TestCase):
         lead, = self.findings([event(0), event(1), success])
         self.assertEqual(lead["host"], "lab-01")
 
+    def test_nested_windows_computers_take_precedence_over_flat_collector(self):
+        def forwarded(seconds, computer, event_id=4625):
+            return event(seconds, event_id, host="COLLECTOR", data={"win": {
+                "system": {"computer": computer},
+            }})
+
+        failures = [forwarded(0, "LAB-01"), forwarded(1, "LAB-02")]
+        self.assertEqual(self.findings(failures + [forwarded(2, "LAB-03", 4624)]), [])
+        match, = self.findings([failures[0], forwarded(1, "LAB-01"),
+                                forwarded(2, "LAB-01", 4624)])
+        self.assertEqual(match["host"], "lab-01")
+
+    def test_forwarded_windows_events_need_an_originating_computer(self):
+        rows = [event(seconds, event_id, host="COLLECTOR", data={"win": {"system": {}}})
+                for seconds, event_id in ((0, 4625), (1, 4625), (2, 4624))]
+        self.assertEqual(self.findings(rows), [])
+        for row in rows:
+            row["Computer"] = "LAB-01"
+        match, = self.findings(rows)
+        self.assertEqual(match["host"], "lab-01")
+
     def test_cli_is_opt_in(self):
         with TemporaryDirectory() as directory:
             path = Path(directory) / "logons.jsonl"

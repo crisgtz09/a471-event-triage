@@ -26,12 +26,14 @@ def source_ip(value):
 def to_logon(raw, event):
     if event["event_id"] not in (FAILURE, SUCCESS) or event["timestamp"] is None:
         return None
-    host = first(raw.get("host"), raw.get("Computer"),
-                 nested(raw, "data", "win", "system", "computer"), event["host"])
+    windows = nested(raw, "data", "win")
+    host = identity(nested(windows, "system", "computer")) or identity(raw.get("Computer"))
+    if host is None and not isinstance(windows, dict):
+        host = identity(raw.get("host"))
     user = event["user"]
     domain = first(raw.get("domain"), raw.get("TargetDomainName"),
                    nested(raw, "data", "win", "eventdata", "targetDomainName"))
-    account = (identity(host), identity(user), identity(domain))
+    account = (host, identity(user), identity(domain))
     if not all(account[:2]):
         return None
     return account, event["timestamp"], event["event_id"], source_ip(event["source_ip"])
