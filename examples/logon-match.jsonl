@@ -1,0 +1,6 @@
+{"event_id":4625,"host":"LAB-01","user":"demo","domain":"LAB","timestamp":"2026-01-01T00:00:00Z","source_ip":"192.0.2.10"}
+{"event_id":4625,"host":"LAB-01","user":"demo","domain":"LAB","timestamp":"2026-01-01T00:01:00Z","source_ip":"192.0.2.20"}
+{"event_id":4625,"host":"LAB-01","user":"demo","domain":"LAB","timestamp":"2026-01-01T00:02:00Z","source_ip":"-"}
+{"event_id":4625,"host":"LAB-01","user":"demo","domain":"LAB","timestamp":"2026-01-01T00:03:00Z","source_ip":"192.0.2.10"}
+{"event_id":4625,"host":"LAB-01","user":"demo","domain":"LAB","timestamp":"2026-01-01T00:04:00Z","source_ip":"192.0.2.20"}
+{"event_id":4624,"host":"LAB-01","user":"demo","domain":"LAB","timestamp":"2026-01-01T00:05:00Z","source_ip":"192.0.2.10"}
